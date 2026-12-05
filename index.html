@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Harborlight — Leadership &amp; Interpersonal Communication Simulation</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    background: var(--background, #F6F4EF);
+    color: var(--foreground, #1A1E23);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .serif { font-family: Georgia, "Times New Roman", serif; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+  /* Header */
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 16px;
+    background: var(--card, #FFFFFF);
+    border-bottom: 1px solid var(--border, #E2DDD3);
+    flex-shrink: 0;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-mark {
+    width: 30px; height: 30px; border-radius: 8px;
+    background: var(--primary, #1B5E63); color: var(--primary-foreground, #FFFFFF);
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; flex-shrink: 0;
+  }
+  .brand-title { font-weight: 700; font-size: 15px; white-space: nowrap; }
+  .brand-sub { font-size: 12px; color: var(--muted-foreground, #5A626D); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .milestone-dots { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border, #E2DDD3); font-size: 12px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--border, #D5CFC3); transition: background 0.2s; }
+  .dot.done { background: var(--success, #2B6E4F); }
+
+  .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 11px; border-radius: 7px; font-size: 12px; font-weight: 600;
+    cursor: pointer; border: 1px solid var(--border, #DCD6CA);
+    background: var(--card, #FFFFFF); color: var(--foreground, #1A1E23);
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .btn:hover { border-color: var(--primary, #1B5E63); }
+  .btn.primary { background: var(--primary, #1B5E63); color: var(--primary-foreground, #FFFFFF); border-color: transparent; }
+  .btn.primary:hover { opacity: 0.92; }
+  .btn.active-tab { background: var(--primary, #1B5E63); color: var(--primary-foreground, #FFFFFF); border-color: transparent; }
+  .btn.small { padding: 4px 8px; font-size: 12px; }
+
+  /* Main 3-column workspace */
+  .workspace {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  /* Left Team Rail */
+  .rail {
+    width: 268px;
+    flex-shrink: 0;
+    background: var(--sidebar, var(--card, #FAF8F4));
+    border-right: 1px solid var(--border, #E2DDD3);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    padding: 12px;
+    gap: 10px;
+  }
+  .section-label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--muted-foreground, #5A626D); margin: 2px 0 4px;
+  }
+  .case-box {
+    padding: 10px 12px; border-radius: 9px;
+    background: var(--card, #FFFFFF); border: 1px solid var(--border, #E2DDD3);
+    font-size: 12px;
+  }
+  .case-box p { margin: 0 0 8px; color: var(--muted-foreground, #4D5560); }
+  .ms-list { display: flex; flex-direction: column; gap: 4px; }
+  .ms-item { display: flex; align-items: flex-start; gap: 6px; font-size: 12px; }
+  .ms-item.done { color: var(--success, #2B6E4F); font-weight: 600; }
+
+  .persona-card {
+    padding: 10px; border-radius: 9px;
+    background: var(--card, #FFFFFF); border: 1px solid var(--border, #E2DDD3);
+    cursor: pointer; transition: border-color 0.15s;
+  }
+  .persona-card:hover { border-color: var(--primary, #1B5E63); }
+  .persona-card.targeted { border-color: var(--primary, #1B5E63); box-shadow: inset 0 0 0 1px var(--primary, #1B5E63); }
+  .p-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .avatar {
+    width: 32px; height: 32px; border-radius: 50%; color: #FFFFFF;
+    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; flex-shrink: 0;
+  }
+  .p-name { font-weight: 700; font-size: 13px; line-height: 1.2; }
+  .p-role { font-size: 11px; color: var(--muted-foreground, #5A626D); }
+  .mini-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+  .bar-wrap { font-size: 11px; color: var(--muted-foreground, #5A626D); }
+  .bar-track { height: 5px; border-radius: 99px; background: var(--border, #E2DDD3); overflow: hidden; margin-top: 2px; }
+  .bar-fill { height: 100%; border-radius: 99px; transition: width 0.3s; }
+  .fill-trust { background: var(--success, #2B6E4F); }
+  .fill-def { background: var(--error, #B84A32); }
+  .fill-clarity { background: var(--primary, #1B5E63); }
+  .fill-buyin { background: var(--warning, #A67222); }
+
+  .pill {
+    display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    border: 1px solid var(--border, #DCD6CA); color: var(--muted-foreground, #5A626D);
+  }
+  .pill.good { color: var(--success, #2B6E4F); border-color: var(--success, #2B6E4F); }
+  .pill.warn { color: var(--warning, #A67222); border-color: var(--warning, #A67222); }
+  .pill.bad { color: var(--error, #B84A32); border-color: var(--error, #B84A32); }
+
+  /* Center Chat Room */
+  .room {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .feed {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .msg { display: flex; gap: 10px; max-width: 780px; }
+  .msg.student { align-self: flex-end; flex-direction: row-reverse; }
+  .msg.system { align-self: center; max-width: 680px; width: 100%; }
+  .bubble {
+    padding: 10px 14px; border-radius: 12px;
+    background: var(--card, #FFFFFF); border: 1px solid var(--border, #E2DDD3);
+    font-size: 13.5px; line-height: 1.52;
+  }
+  .msg.student .bubble {
+    background: var(--primary, #1B5E63); color: var(--primary-foreground, #FFFFFF); border-color: transparent;
+  }
+  .msg.system .bubble {
+    background: var(--card, #FFFFFF); border-left: 3px solid var(--success, #2B6E4F);
+    font-size: 12.5px; text-align: left;
+  }
+  .msg-meta {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+    margin-bottom: 4px; font-size: 12px;
+  }
+  .msg-sender { font-weight: 700; }
+  .msg-role { color: var(--muted-foreground, #5A626D); font-size: 11px; }
+  .msg.student .msg-role { color: rgba(255,255,255,0.82); }
+
+  /* Composer */
+  .composer {
+    padding: 10px 16px 12px;
+    background: var(--card, #FFFFFF);
+    border-top: 1px solid var(--border, #E2DDD3);
+    flex-shrink: 0;
+  }
+  .target-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 6px; margin-bottom: 8px;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .chip {
+    padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    cursor: pointer; border: 1px solid var(--border, #DCD6CA);
+    background: transparent; color: var(--muted-foreground, #5A626D);
+  }
+  .chip.active { background: var(--primary, #1B5E63); color: var(--primary-foreground, #FFFFFF); border-color: transparent; }
+  .starters-drawer {
+    display: none; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;
+    padding: 8px; border-radius: 8px; border: 1px solid var(--border, #E2DDD3);
+    background: var(--background, #F6F4EF);
+  }
+  .starters-drawer.open { display: flex; }
+  .starter-btn {
+    text-align: left; font-size: 12px; padding: 6px 9px; border-radius: 7px;
+    border: 1px solid var(--border, #DCD6CA); background: var(--card, #FFFFFF);
+    color: var(--foreground, #1A1E23); cursor: pointer; flex: 1 1 220px;
+  }
+  .starter-btn:hover { border-color: var(--primary, #1B5E63); }
+  .input-row { display: flex; gap: 8px; align-items: flex-end; }
+  textarea#chatInput {
+    flex: 1; min-height: 44px; max-height: 120px; resize: vertical;
+    padding: 9px 12px; border-radius: 9px; border: 1px solid var(--border, #DCD6CA);
+    background: var(--background, #F6F4EF); color: var(--foreground, #1A1E23);
+    font-family: inherit; font-size: 13.5px; line-height: 1.4;
+  }
+  textarea#chatInput:focus { outline: 2px solid var(--primary, #1B5E63); outline-offset: -1px; }
+
+  /* Right Student Control Panel */
+  .panel {
+    width: 390px;
+    flex-shrink: 0;
+    background: var(--sidebar, var(--card, #FAF8F4));
+    border-left: 1px solid var(--border, #E2DDD3);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .panel.hidden { display: none; }
+  .panel-tabs {
+    display: flex;
+    border-bottom: 1px solid var(--border, #E2DDD3);
+    background: var(--card, #FFFFFF);
+    flex-shrink: 0;
+  }
+  .ptab {
+    flex: 1; padding: 10px 6px; text-align: center; font-size: 12px; font-weight: 700;
+    border: none; border-bottom: 2px solid transparent; background: transparent;
+    color: var(--muted-foreground, #5A626D); cursor: pointer;
+  }
+  .ptab.active { color: var(--primary, #1B5E63); border-bottom-color: var(--primary, #1B5E63); }
+  .panel-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card {
+    background: var(--card, #FFFFFF);
+    border: 1px solid var(--border, #E2DDD3);
+    border-radius: 10px;
+    padding: 12px;
+  }
+  .card h3 { margin: 0 0 6px; font-size: 13.5px; }
+  .card p { margin: 0 0 6px; font-size: 12.5px; color: var(--muted-foreground, #4D5560); }
+  .card p:last-child { margin-bottom: 0; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .signal-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .hint-box {
+    margin-top: 6px; padding: 7px 9px; border-radius: 7px; font-size: 12px;
+    background: var(--background, #F6F4EF); border-left: 3px solid var(--warning, #A67222);
+  }
+  .quiz-opt {
+    display: block; width: 100%; text-align: left; padding: 8px 10px; margin-top: 6px;
+    border-radius: 8px; border: 1px solid var(--border, #DCD6CA);
+    background: var(--background, #F6F4EF); color: var(--foreground, #1A1E23);
+    font-size: 12.5px; cursor: pointer;
+  }
+  .quiz-opt:hover { border-color: var(--primary, #1B5E63); }
+  .quiz-opt.correct { border-color: var(--success, #2B6E4F); background: rgba(43,110,79,0.12); font-weight: 600; }
+  .quiz-opt.wrong { border-color: var(--error, #B84A32); background: rgba(184,74,50,0.12); }
+
+  /* Modal */
+  .modal-backdrop {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.48);
+    align-items: center; justify-content: center; padding: 16px; z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 640px; max-height: 88vh; overflow-y: auto;
+    background: var(--card, #FFFFFF); border: 1px solid var(--border, #E2DDD3);
+    border-radius: 12px; padding: 18px;
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .modal-head h2 { margin: 0; font-size: 17px; }
+  textarea.export-box {
+    width: 100%; height: 150px; margin-top: 8px; padding: 8px 10px;
+    border-radius: 8px; border: 1px solid var(--border, #DCD6CA);
+    background: var(--background, #F6F4EF); color: var(--foreground, #1A1E23);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px;
+  }
+  input.search-input, select.select-input {
+    width: 100%; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border, #DCD6CA);
+    background: var(--background, #F6F4EF); color: var(--foreground, #1A1E23); font-size: 12.5px;
+  }
+
+  /* Responsive */
+  @media (max-width: 980px) {
+    .rail { display: none; }
+    .rail.mobile-open {
+      display: flex; position: fixed; left: 0; top: 52px; bottom: 0; z-index: 40;
+      box-shadow: 4px 0 20px rgba(0,0,0,0.2);
+    }
+    .panel {
+      position: fixed; right: 0; top: 52px; bottom: 0; width: min(94vw, 400px); z-index: 40;
+      box-shadow: -4px 0 20px rgba(0,0,0,0.2);
+    }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark">PH</div>
+    <div style="min-width:0;">
+      <div class="brand-title serif">Project Harborlight</div>
+      <div class="brand-sub">Lussier • Northouse • Northrup Lab</div>
+    </div>
+    <div class="milestone-dots" id="milestoneDots" title="4 Crisis Resolution Milestones"></div>
+  </div>
+  <div class="top-actions">
+    <button class="btn" id="btnToggleRail" type="button">Team</button>
+    <button class="btn" id="btnTabDebug" data-tab="debug" type="button">Debug</button>
+    <button class="btn active-tab" id="btnTabCoaching" data-tab="coaching" type="button">Coaching</button>
+    <button class="btn" id="btnTabExplanation" data-tab="explanation" type="button">Explanation</button>
+    <button class="btn" id="btnTabQuiz" data-tab="quiz" type="button">Concepts Check</button>
+    <button class="btn primary" id="btnExportHtml" type="button">Save / Export HTML</button>
+    <button class="btn" id="btnReset" type="button">Reset</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <aside class="rail" id="leftRail">
+    <div class="section-label">Shared Crisis (10 Days Left)</div>
+    <div class="case-box">
+      <p>You are the new <strong>Interim Project Lead</strong> for a city-funded community health portal. A late audit uncovered WCAG accessibility &amp; privacy-consent gaps. The Steering Committee meets tomorrow morning.</p>
+      <div class="ms-list" id="milestoneList"></div>
+    </div>
+
+    <div class="section-label">Autonomous Personalities (Click to @Target)</div>
+    <div id="personaRoster" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+    <button class="btn" id="btnCrossTalk" type="button" style="justify-content:center;margin-top:4px;">Observe Team Cross-Talk</button>
+    <button class="btn" id="btnBrief" type="button" style="justify-content:center;">Read Full Case Brief</button>
+  </aside>
+
+  <main class="room">
+    <div class="feed" id="chatFeed" aria-live="polite"></div>
+    <div class="composer">
+      <div class="target-row">
+        <div class="chips" id="targetChips"></div>
+        <button class="btn small" id="btnStarters" type="button">Starter Ideas</button>
+      </div>
+      <div class="starters-drawer" id="startersDrawer"></div>
+      <div class="input-row">
+        <textarea id="chatInput" placeholder="Speak to the team as Interim Project Lead (e.g., paraphrase concerns, use Lussier BCF feedback, or ask Devon for ideas)..."></textarea>
+        <button class="btn primary" id="btnSend" type="button" style="height:44px;padding:0 16px;">Send</button>
+      </div>
+    </div>
+  </main>
+
+  <aside class="panel" id="controlPanel">
+    <div class="panel-tabs">
+      <button class="ptab" data-tab="debug" type="button">Debug</button>
+      <button class="ptab active" data-tab="coaching" type="button">Coaching</button>
+      <button class="ptab" data-tab="explanation" type="button">Explanation</button>
+      <button class="ptab" data-tab="quiz" type="button">Concepts Check</button>
+    </div>
+    <div class="panel-body" id="panelBody"></div>
+  </aside>
+</div>
+
+<!-- Export / Save Standalone HTML Modal -->
+<div class="modal-backdrop" id="exportModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 class="serif">Save or Share Standalone <code>index.html</code></h2>
+      <button class="btn small" data-close="exportModal" type="button">Close</button>
+    </div>
+    <p style="font-size:13px;color:var(--muted-foreground,#5A626D);margin:0 0 10px;">
+      This entire simulation is 100% self-contained (zero server, zero API key, free for students). Click <strong>Download index.html</strong> or use <strong>Select All &amp; Copy HTML</strong> to paste directly into GitHub Pages or a local file.
+    </p>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+      <button class="btn primary" id="btnBlobDownload" type="button">Download index.html</button>
+      <button class="btn" id="btnCopySource" type="button">Select All &amp; Copy HTML</button>
+    </div>
+    <div id="exportStatus" style="font-size:12.5px;font-weight:600;color:var(--success,#2B6E4F);min-height:18px;"></div>
+    <textarea class="export-box" id="exportSourceBox" readonly></textarea>
+    <div class="card" style="margin-top:12px;">
+      <h3>Publish Free on GitHub Pages (60 Seconds)</h3>
+      <p>1. Click <strong>Select All &amp; Copy HTML</strong> above (if highlighted, press <strong>Ctrl+C</strong> or <strong>Cmd+C</strong>).</p>
+      <p>2. Go to <strong>github.com/new</strong> (under your account), create a <strong>Public</strong> repo (e.g. <code>project-harborlight-sim</code>).</p>
+      <p>3. Click <strong>creating a new file</strong>, name it <code>index.html</code>, paste, and click <strong>Commit changes</strong>.</p>
+      <p>4. Enable <strong>Settings → Pages → Branch: main / root → Save</strong> to get your free student URL.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Full Case Brief Modal -->
+<div class="modal-backdrop" id="briefModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 class="serif">Case Brief: Project Harborlight</h2>
+      <button class="btn small" data-close="briefModal" type="button">Close</button>
+    </div>
+    <p style="font-size:13px;"><strong>Your Role:</strong> Interim Project Lead (appointed yesterday after the former director left on medical leave).</p>
+    <p style="font-size:13px;"><strong>The Crisis:</strong> Project Harborlight is a city-funded community health &amp; wellness portal scheduled to launch in <strong>10 days</strong>. Yesterday's independent audit flagged critical WCAG screen-reader accessibility failures and an unclear patient-consent flow. Missing the launch deadline risks losing the city grant; shipping broken accessibility/privacy violates ethical standards and public trust.</p>
+    <p style="font-size:13px;"><strong>Your Goal:</strong> Guide your four-person team through interpersonal conflict to a unified, ethical, defensible plan before tomorrow morning's Steering Committee review—applying frameworks from <strong>Lussier (&amp; Achua)</strong>, <strong>Peter G. Northouse</strong>, and <strong>Terrell A. Northrup</strong>.</p>
+    <p style="font-size:12.5px;color:var(--muted-foreground,#5A626D);">Tip: Open the <strong>Student Control Panel</strong> (Debug, Coaching, Explanation, Concepts Check) at any point during the conversation.</p>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ==================== 1. CURRICULUM DATA ==================== */
+  var DATA = {
+    milestones: [
+      { id: "m1_deescalate", short: "De-escalate Conflict", title: "De-escalate Marcus–Elena Conflict", theory: "Lussier Active Listening / BCF; Northrup Threat Reduction", hint: "Paraphrase Marcus's and Elena's concerns without blame and acknowledge Marcus's expertise (SLII S3)." },
+      { id: "m2_unlock_devon", short: "Unlock Devon's Plan", title: "Draw Out Devon's Hidden Workaround", theory: "Northouse SLII Coaching (S2) & Path-Goal Participative", hint: "Address @Devon directly with psychological safety and an open participative question." },
+      { id: "m3_align_tradeoff", short: "Align Phased Scope", title: "Align Marcus & Elena on Phased Launch", theory: "Lussier Collaborating; Northouse Transformational & Ethical", hint: "Frame Devon's two-wave phased launch around shared community mission while protecting Marcus's architecture and Elena's WCAG/privacy bar." },
+      { id: "m4_secure_priya", short: "Steering Sign-Off", title: "Secure Priya's Steering Committee Plan", theory: "Northouse Hill's Team Leadership; Lussier Negotiating", hint: "Give @Priya concrete owners, a 6-day Wave-1 timeline, and clear risk mitigation for tomorrow's Steering Committee." }
+    ],
+    personas: [
+      {
+        id: "marcus", name: "Marcus Vance", role: "Senior Systems Architect", initials: "MV", color: "#2C5E6B",
+        bio: "Built Harborlight's backend over 14 months and expected to be named Project Lead. Feels sidelined (Northouse LMX Out-Group) and threatened (Northrup Identity Threat).",
+        hiddenClue: "Marcus privately admits the backend APIs CAN support a 2-wave phased rollout cleanly—he only resists when he feels his engineering craft is being blamed.",
+        profile: { lussier: "Forcing", slii: "D3 (High Competence, Variable Commitment)", lmx: "Out-Group (Stranger)", northrup: "Threat", power: "Expert" },
+        init: { trust: 32, def: 76, clarity: 55, buyIn: 28, lmx: "Out-Group", identity: "Threat", conflict: "Forcing", clue: false },
+        replies: {
+          listen: [
+            "Okay—finally someone actually hears what my team built. I'm not against accessibility, I'm against blowing up 14 months of stable architecture ten days before launch.",
+            "Fair enough. Hearing you reflect the technical load lowers my blood pressure a notch. If we're not ripping out the core database, I can talk options."
+          ],
+          bcf: [
+            "I appreciate you keeping that focused on the timeline impact instead of pointing fingers at engineering. When Elena calls it 'reckless,' it puts my whole team on the defensive.",
+            "Look, if we talk specific modules and consequences instead of blaming my architecture, I'll stay at the table. What exact screens are truly launch-blocking?"
+          ],
+          coercive: [
+            "Don't pull rank on me on day two. You didn't write a single line of this codebase—if you force a full rewrite now, we miss the grant AND crash in production.",
+            "That sounds a lot like blaming engineering for an audit nobody scheduled until yesterday. Keep pushing like that and I'll escalate straight to the CTO."
+          ],
+          support: [
+            "Thanks for recognizing how much my group carried to get us here. Honestly, I felt blindsided when leadership passed me over, then dropped this audit on us.",
+            "Knowing you trust my architectural judgment changes things. If we isolate the intake layer instead of rewriting everything, my team can actually stabilize it."
+          ],
+          collab: [
+            "A two-wave phased launch? Wait—if Wave 1 only locks down core patient intake, consent, and WCAG screen-reader fixes, and defers analytics to Wave 2, my APIs already separate those cleanly.",
+            "Alright, if Elena defines the strict non-negotiable WCAG/privacy checklist for Wave 1 and we freeze Wave 2 analytics until Day +14, engineering can hit Day 6 testing."
+          ],
+          neutral: [
+            "I still need specifics. Vague talk doesn't ship code—are we protecting the release date or throwing away six months of backend work?",
+            "Tell me plainly what you're asking engineering to change in ten days."
+          ]
+        }
+      },
+      {
+        id: "elena", name: "Elena Rostova", role: "UX & Community Advocacy Lead", initials: "ER", color: "#A84A32",
+        bio: "Deeply committed to community health equity and accessibility. Exhausted from feeling overruled by schedule pressure.",
+        hiddenClue: "Elena will accept deferring secondary analytics dashboards as long as core patient intake and informed-consent screens pass 100% WCAG AA before launch.",
+        profile: { lussier: "Collaborating (Strained)", slii: "D3/D4 (High Competence, Burned Out)", lmx: "Acquaintance", northrup: "Threat", power: "Referent" },
+        init: { trust: 42, def: 62, clarity: 50, buyIn: 35, lmx: "Acquaintance", identity: "Threat", conflict: "Collaborating (Strained)", clue: false },
+        replies: {
+          listen: [
+            "Thank you for hearing why this matters. These aren't abstract audit checkboxes—visually impaired patients and families literally can't navigate our consent screen.",
+            "It helps to hear you validate the ethical stakes. I've felt like the only person defending the people this portal is supposed to serve."
+          ],
+          bcf: [
+            "I hear the impact on Marcus's team too—I didn't mean to attack his engineering. My fear is that once we ship a broken consent flow, 'we'll patch it later' never happens.",
+            "Framing it around specific user risks rather than personal blame makes this much easier to solve together."
+          ],
+          coercive: [
+            "If you order us to ship an inaccessible privacy consent form, I'm putting my ethical objection in writing for the Steering Committee.",
+            "Shutting down dissent doesn't fix an ethics failure. I won't rubber-stamp harm to patients just to look tidy on a slide deck."
+          ],
+          transform: [
+            "Yes—that's why I joined Harborlight in the first place! If our shared mission is safe, dignified care for every resident, let's build a path that honors both the community and the team.",
+            "Focusing on our patients brings us back together. I'm willing to trim non-essential features if core intake and privacy consent are 100% compliant."
+          ],
+          collab: [
+            "If Wave 1 fixes every WCAG AA blocker and informed-consent issue on core intake—and we verify with two screen-reader testers before launch—I can absolutely support deferring the analytics dashboard to Wave 2!",
+            "That phased split works for me, Marcus. Give me guaranteed WCAG + privacy sign-off on core intake by Day 7, and I'll co-present the ethical guardrails with you."
+          ],
+          neutral: [
+            "We need a real ethical standard here, not just a compromise that leaves vulnerable residents locked out.",
+            "How are we guaranteeing accessibility and consent privacy aren't pushed aside again?"
+          ]
+        }
+      },
+      {
+        id: "devon", name: "Devon Brooks", role: "Junior QA & Data Analyst", initials: "DB", color: "#4F6D52",
+        bio: "Smart, detail-oriented junior analyst caught in the crossfire. Avoiding conflict because he fears stepping on Marcus's toes.",
+        hiddenClue: "Devon mapped the audit tickets last night: 85% of WCAG/privacy failures live in just 4 core intake screens, while secondary analytics can be feature-flagged for Wave 2—making a 6-day clean Wave-1 launch feasible!",
+        profile: { lussier: "Avoiding", slii: "D2 (Developing Competence, Low Confidence)", lmx: "Out-Group (Stranger)", northrup: "Threat", power: "Information" },
+        init: { trust: 45, def: 58, clarity: 35, buyIn: 40, lmx: "Out-Group", identity: "Threat", conflict: "Avoiding", clue: false },
+        replies: {
+          clue: [
+            "Thanks for actually asking me—I didn't want to interrupt Marcus and Elena. Last night I mapped every single audit ticket: 85% of the WCAG and consent failures are isolated to just 4 core patient-intake screens! The secondary analytics widgets already sit behind a feature flag. If we launch Wave 1 (compliant core intake) in 6 days and ship Wave 2 analytics 14 days later, we keep the grant AND ship zero privacy/accessibility defects!",
+            "Since you made it safe to speak up—I have data from the audit that might unlock this. Only 4 intake screens hold the critical privacy and screen-reader failures. Because analytics are modular, a two-wave phased launch lets us fix Wave 1 in 6 days without touching Marcus's core database!"
+          ],
+          safe: [
+            "Appreciate you checking in with me. It's been intense in here—I have some QA breakdown numbers from the audit if the room is open to hearing a different angle.",
+            "Thanks for creating space for me. I'm still newer here, so I was nervous to chime in, but I noticed a pattern in the audit tickets."
+          ],
+          coercive: [
+            "Sorry—I'll just stay quiet and wait for whatever QA checklist you assign me.",
+            "Okay, understood. I didn't mean to slow anyone down..."
+          ],
+          collab: [
+            "I can own the automated + screen-reader regression matrix for those 4 Wave-1 intake screens and publish daily pass/fail metrics by Day 6!",
+            "Seeing Marcus and Elena actually align on the two-wave split is huge—I already drafted the test plan for Wave 1."
+          ],
+          neutral: [
+            "Um, I'm taking notes on the QA impact... let me know if you want me to pull anything from the audit spreadsheet.",
+            "I'll follow whatever direction you and the leads decide."
+          ]
+        }
+      },
+      {
+        id: "priya", name: "Priya Nair", role: "Operations & Sponsor Liaison", initials: "PN", color: "#8A6529",
+        bio: "Bridges the team with City Grant sponsors and the Steering Committee (Northouse Hill's External Environmental Actions). Pragmatic, deadline-driven negotiator.",
+        hiddenClue: "The Steering Committee will approve a Wave-1 core launch on schedule as long as named owners, a 6-day QA gate, and a Wave-2 date are documented by tomorrow morning.",
+        profile: { lussier: "Negotiating / Compromising", slii: "D4 (High Competence, Task-Focused)", lmx: "Acquaintance", northrup: "Calm", power: "Legitimate / Connection" },
+        init: { trust: 50, def: 48, clarity: 60, buyIn: 38, lmx: "Acquaintance", identity: "Calm", conflict: "Negotiating", clue: false },
+        replies: {
+          plan: [
+            "Now THAT is something I can take to the Steering Committee tomorrow morning! Named owners—Marcus on API/intake isolation, Elena on WCAG/consent verification, Devon on Day-6 QA sign-off—plus Wave 2 analytics on Day +14 protects our city grant AND our legal exposure. You have my full sign-off.",
+            "Concrete owners, clear 6-day verification gate, and zero missed grant milestone—this is an executive-ready recovery plan. I'll brief the sponsor tonight and back you tomorrow."
+          ],
+          needPlan: [
+            "I like the tone shift in this room, truly. Before I can defend this to the Steering Committee tomorrow at 9 AM, I need concrete owners, exact scope split, and our Day-6 risk check.",
+            "Good progress on team alignment—now translate it into an action plan: who owns what, what ships on Day 10, and what's our fallback if QA catches a blocker?"
+          ],
+          coercive: [
+            "Forcing people into silence won't survive five minutes of Q&A with the Steering Committee. If engineering or UX walks in fractured tomorrow, sponsors will freeze our funding.",
+            "I need an aligned, defensible plan—not top-down orders that fall apart by Friday."
+          ],
+          collab: [
+            "A phased Wave-1 launch keeps the city grant milestone intact! Nail down the exact owners and Day-6 test gate with Marcus, Elena, and Devon and I'll champion it upstairs.",
+            "Sponsors actually love phased risk mitigation when it's transparent. Give me the written owners and timeline and we can close this."
+          ],
+          neutral: [
+            "Clock is ticking—the Steering Committee meets in less than 24 hours. What concrete trade-off or recovery plan are we putting on the table?",
+            "I need clarity on timeline, budget risk, and who is signing off on the audit items."
+          ]
+        }
+      }
+    ],
+    opening: [
+      { sender: "priya", text: "Thanks for stepping in as Interim Lead. The Steering Committee meets tomorrow at 9 AM—if we don't present a unified recovery plan for the 10-day launch, the city grant is at risk." },
+      { sender: "marcus", text: "Let's be realistic. My team spent 14 months building a rock-solid backend. Dropping a last-minute accessibility audit on us and demanding a redesign ten days out will break everything. We ship on time and patch later." },
+      { sender: "elena", text: "Shipping broken screen-reader access and confusing privacy consent isn't 'being realistic,' Marcus—it excludes vulnerable patients and violates our ethical charter. I will not sign off on that." },
+      { sender: "devon", text: "Um... I'm still sorting through the audit tickets from last night. I'll just stay quiet until you all decide..." }
+    ],
+    starters: [
+      { label: "Active Listening + BCF (Effective)", text: "Marcus and Elena, I hear how much work went into this architecture and how critical patient privacy and accessibility are. When we argue positions under a 10-day deadline, trust drops and we stay stuck. Can we separate the problem from blame and look at the exact audit scope?" },
+      { label: "Unlock Devon (SLII S2 / Participative)", text: "@Devon, we haven't heard your perspective yet and this is a safe room—no judgment. You've been closest to the audit tickets; what patterns or options are you seeing?" },
+      { label: "Align Phased Launch (Collaborating)", text: "Let's test Devon's two-wave phased launch: Wave 1 fixes the 4 core intake WCAG & privacy screens in 6 days while protecting Marcus's core architecture, and Wave 2 ships analytics 14 days later. Elena and Marcus, does that meet both our mission and engineering standards?" },
+      { label: "Top-Down Order (Test Coercive Effect)", text: "Stop arguing right now. Marcus, it's your fault the audit failed—just rewrite everything by Friday because I said so." }
+    ],
+    crossTalk: [
+      { phase: "early", note: "Lussier Avoiding / Laissez-Faire drift: Without leader facilitation, Marcus and Elena escalate along Northrup's Threat -> Distortion spiral.", lines: [
+        { sender: "marcus", text: "See? Every time I point out real engineering constraints, UX paints my team as the villains who don't care about patients." },
+        { sender: "elena", text: "And every time I raise a compliance failure, engineering hides behind the calendar while Devon isn't even given room to speak!" }
+      ]},
+      { phase: "mid", note: "Northouse Hill's Team Leadership: External deadline pressure from Priya clashes with unresolved internal relational conflict.", lines: [
+        { sender: "priya", text: "Team, if we keep circling like this without concrete options, I'm going to have to tell the sponsor we aren't launch-ready." },
+        { sender: "devon", text: "Wait... if nobody minds, there really might be a way to isolate just the four intake screens..." }
+      ]},
+      { phase: "late", note: "High-LMX Team Cohesion: Once psychological safety and shared goals are active, teammates begin collaborating autonomously.", lines: [
+        { sender: "marcus", text: "Elena, if you send me the exact 4-screen WCAG checklist by noon, I'll pair with Devon to isolate the analytics feature flag today." },
+        { sender: "elena", text: "Deal—I'll recruit two screen-reader testers for Day 6 so Priya has verified proof for the Steering Committee." }
+      ]}
+    ],
+    theoryLibrary: [
+      { id: "lussier_bcf", author: "Lussier", title: "Lussier's BCF Model (Behavior–Consequences–Feelings)", summary: "Non-blaming conflict confrontation: describe objective Behavior, explain tangible Consequences, and state your Feelings ('When X happens, Y results, and I am concerned...').", inSim: "Lowers Marcus's and Elena's defensiveness without triggering counter-attacks.", example: "When we debate blame instead of scope, we lose hours and I'm concerned we'll miss both ethics and the grant." },
+      { id: "lussier_listen", author: "Lussier", title: "Message-Receiving Process & Paraphrasing", summary: "Effective leaders listen actively, analyze, and verify understanding by paraphrasing both content and emotion before proposing solutions.", inSim: "Directly builds Trust and reduces Defensiveness across all 4 personas.", example: "What I'm hearing is that you're protecting 14 months of architecture while Elena is protecting patient dignity." },
+      { id: "lussier_conflict", author: "Lussier", title: "Lussier's 5 Conflict Management Styles", summary: "Avoiding, Accommodating, Forcing (win-lose), Negotiating/Compromising (give-and-take), and Collaborating (win-win integrative problem-solving).", inSim: "Marcus starts in Forcing, Devon in Avoiding, Priya in Negotiating; resolving Harborlight requires moving to Collaborating.", example: "Instead of forcing a rewrite or ignoring privacy, how do we meet both our grant deadline and WCAG compliance?" },
+      { id: "lussier_power", author: "Lussier", title: "7 Bases of Power (Lussier & Achua)", summary: "Position power (Legitimate, Reward, Coercive, Information) vs. Personal power (Expert, Referent, Connection).", inSim: "Coercive power spikes defensiveness; honoring Marcus's Expert power and building Referent trust unlocks buy-in.", example: "I respect your engineering expertise—walk me through what's safest to isolate." },
+      { id: "northouse_slii", author: "Northouse", title: "Situational Leadership (SLII)", summary: "Match Directive/Supportive style (S1 Directing, S2 Coaching, S3 Supporting, S4 Delegating) to Follower Development (D1–D4).", inSim: "Marcus is D3 (needs S3 Supporting, NOT S1 Directing); Devon is D2 (needs S2 Coaching & psychological safety).", example: "Marcus, you know this codebase best—what modular option do you recommend? (S3)" },
+      { id: "northouse_lmx", author: "Northouse", title: "Leader-Member Exchange (LMX) Theory", summary: "Leaders form distinct dyadic relationships (In-Group vs. Out-Group) progressing from Stranger -> Acquaintance -> Mature Partnership.", inSim: "Marcus (bypassed) and Devon (quiet junior) begin in the Out-Group; explicit inclusion moves them toward Partnership.", example: "@Devon, your audit work is vital here—what are you seeing that we've missed?" },
+      { id: "northouse_pathgoal", author: "Northouse", title: "Path-Goal Theory (Directive, Supportive, Participative, Achievement)", summary: "Leaders motivate followers by clarifying paths, removing obstacles, and matching behavior to follower & task needs.", inSim: "Participative + Supportive behaviors unlock Devon's hidden phased-launch workaround.", example: "There's no judgment here—let's hear your ideas so we can clear these audit blockers together." },
+      { id: "northouse_transform", author: "Northouse", title: "Transformational Leadership (4 I's)", summary: "Idealized Influence, Inspirational Motivation, Intellectual Stimulation, and Individualized Consideration elevate team ethics and shared purpose.", inSim: "Re-energizes burned-out Elena and bridges Marcus–Elena around serving community patients.", example: "We're all here for the same mission: safe, accessible care for our community." },
+      { id: "northouse_hill", author: "Northouse", title: "Hill's Model for Team Leadership", summary: "Leaders monitor and intervene across Internal Task (goal focus, structure), Internal Relational (conflict, collaboration), and External Environmental (sponsor advocacy) actions.", inSim: "Requires balancing internal Marcus–Elena–Devon alignment with Priya's external Steering Committee needs.", example: "Let's assign clear owners and a Day-6 QA gate so Priya can advocate for us with sponsors." },
+      { id: "northrup_identity", author: "Northrup", title: "Northrup's Identity Dynamic in Conflict", summary: "When core professional identity feels threatened, conflicts escalate across 4 stages: Threat -> Distortion -> Rigidification -> Collusion.", inSim: "Marcus perceives the audit as an attack on his identity as architect; blaming pushes him into Distortion/Rigidification, while validation restores Calm.", example: "This audit isn't an indictment of your engineering—it's a shared constraint we can solve with your skill." }
+    ],
+    quiz: [
+      { id: "q1", author: "Northouse", q: "Marcus has high technical competence but low commitment after being passed over for lead (SLII D3). Which Northouse Situational Leadership style fits best?", opts: ["S1 Directing (tight orders)", "S3 Supporting (high support, collaborative listening)", "S4 Delegating (hands-off immediately)", "Coercive Power"], ans: 1, exp: "In Northouse's SLII, D3 followers (high competence, variable commitment) need S3 Supporting—listening, acknowledging expertise, and sharing decision-making—not S1 micromanagement.", cite: "Northouse, Leadership: Theory and Practice (SLII)" },
+      { id: "q2", author: "Lussier", q: "Which phrasing best demonstrates Lussier's BCF Model (Behavior–Consequences–Feelings)?", opts: ["You always sabotage UX timelines.", "Just rewrite the screen by Friday.", "When we trade blame in meetings, we lose hours on the 10-day clock, and I'm concerned we'll fail patients and the grant.", "Let's ignore the audit until next month."], ans: 2, exp: "Lussier's BCF Model specifies observable Behavior, concrete Consequences, and personal Feelings without attacking character.", cite: "Lussier & Achua, Leadership / Human Relations" },
+      { id: "q3", author: "Northouse", q: "Devon stays quiet because he feels intimidated and holds critical QA data. Inviting his ideas with psychological safety applies which Path-Goal behavior?", opts: ["Directive only", "Participative & Supportive", "Laissez-Faire", "Forcing"], ans: 1, exp: "Northouse's Path-Goal Theory uses Supportive and Participative behaviors to reduce anxiety and consult followers whose insight clarifies the path.", cite: "Northouse, Path-Goal Theory" },
+      { id: "q4", author: "Northrup", q: "When the leader blames Marcus for the failed audit and he starts viewing UX as 'villains,' which Terrell Northrup escalation stage is occurring?", opts: ["Calm -> Mature Partnership", "Threat -> Distortion", "Accommodating -> Avoiding", "Delegating -> Coaching"], ans: 1, exp: "Northrup's Identity Dynamic shows how unaddressed Threat to professional identity escalates into Distortion (stereotyping the other side) and Rigidification.", cite: "Terrell A. Northrup, The Dynamic of Identity in Conflict" },
+      { id: "q5", author: "Lussier", q: "Using Devon's two-wave phased launch so Wave 1 meets WCAG/privacy standards AND hits the city grant deadline exemplifies which Lussier conflict style?", opts: ["Forcing", "Avoiding", "Collaborating (Win-Win)", "Accommodating"], ans: 2, exp: "Collaborating seeks an integrative win-win solution addressing every party's core underlying interests.", cite: "Lussier, 5 Conflict Management Styles" },
+      { id: "q6", author: "Northouse", q: "Marcus (bypassed) and Devon (quiet junior) initially operate outside the inner decision circle. In Northouse's LMX Theory, they start in the:", opts: ["Mature Partnership", "Out-Group (Stranger phase)", "External Environment", "Servant Cohort"], ans: 1, exp: "LMX Theory emphasizes actively expanding Out-Group members into high-trust In-Group partnerships through fair, inclusive exchanges.", cite: "Northouse, Leader-Member Exchange (LMX) Theory" },
+      { id: "q7", author: "Lussier", q: "Before proposing a solution, you restate both Marcus's architecture worry and Elena's patient-safety concern. Which Lussier communication skill is this?", opts: ["Paraphrasing / Active Listening", "Coercive Framing", "Downward Directive", "Information Filtering"], ans: 0, exp: "Paraphrasing verifies message reception (content + feeling) in Lussier's Message-Receiving Process and rapidly lowers defensiveness.", cite: "Lussier & Achua, Communication & Listening" },
+      { id: "q8", author: "Northouse", q: "Priya needs named owners, a 6-day QA gate, and risk mitigation to defend the team to the Steering Committee. In Hill's Team Leadership Model, this represents:", opts: ["Internal Relational coaching only", "External Environmental action (representing/buffering team)", "Trait Theory", "Avoiding"], ans: 1, exp: "Hill's Model highlights External Environmental actions—advocating for the team, securing resources, and managing upstream stakeholders.", cite: "Northouse, Hill's Model for Team Leadership" },
+      { id: "q9", author: "Lussier", q: "Saying 'Do it by Friday because I'm the Interim Lead' relies on which Lussier power bases—and why does it backfire with Marcus?", opts: ["Expert & Referent; builds commitment", "Legitimate & Coercive; triggers resistance/compliance at best", "Connection & Information; builds trust", "Reward; lowers clarity"], ans: 1, exp: "Lussier & Achua show Coercive power provokes resistance and identity defensiveness, especially from high-expert professionals.", cite: "Lussier & Achua, Power & Influence" },
+      { id: "q10", author: "Northouse", q: "Connecting Elena's burnout and Marcus's pride back to a shared mission of dignified community health exemplifies which Transformational 'I'?", opts: ["Management-by-Exception", "Inspirational Motivation", "Contingent Reward", "Laissez-Faire"], ans: 1, exp: "Inspirational Motivation communicates a compelling shared vision that aligns diverse stakeholders around higher purpose.", cite: "Northouse, Transformational Leadership" },
+      { id: "q11", author: "Lussier", q: "Clicking 'Observe Team Cross-Talk' while conflict is hot shows Marcus and Elena spiraling worse. This illustrates the risk of which leadership/conflict approach?", opts: ["Collaborating", "Avoiding / Laissez-Faire", "SLII Coaching", "Authentic Transparency"], ans: 1, exp: "Passive Avoiding or Laissez-Faire non-intervention allows interpersonal conflict spirals to intensify.", cite: "Lussier; Northouse" },
+      { id: "q12", author: "Northouse", q: "Openly admitting 'I stepped in yesterday and don't have all the technical answers—let's evaluate options candidly' models which Authentic Leadership pillar?", opts: ["Relational Transparency & Balanced Processing", "Coercive Authority", "Task-Only Structure", "Rigidification"], ans: 0, exp: "Northouse's Authentic Leadership combines Self-Awareness, Relational Transparency, Internalized Moral Perspective, and Balanced Processing.", cite: "Northouse, Authentic Leadership" }
+    ]
+  };
+
+  /* ==================== 2. SIMULATION ENGINE ==================== */
+  function clamp(n) { return Math.max(0, Math.min(100, Math.round(n))); }
+  function esc(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function createSession() {
+    var pMap = {};
+    DATA.personas.forEach(function (p) {
+      pMap[p.id] = Object.assign({}, p.init);
+    });
+    return {
+      turn: 0,
+      personas: pMap,
+      messages: DATA.opening.map(function (m, i) {
+        return { id: "init_" + i, sender: m.sender, text: m.text, turn: 0, tag: "" };
+      }),
+      milestones: { m1_deescalate: false, m2_unlock_devon: false, m3_align_tradeoff: false, m4_secure_priya: false },
+      history: [],
+      styleCounts: { listening: 0, bcf: 0, coercive: 0, supporting: 0, participative: 0, collab: 0, planning: 0, transformational: 0 },
+      quiz: { answers: {} },
+      usedIdx: {},
+      crossTalkIdx: 0
+    };
+  }
+
+  function analyzeMessage(text, targetId) {
+    var t = text.toLowerCase();
+    var s = {
+      activeListening: /(i hear|sounds like|it seems|understand why|what i'm hearing|from your perspective|validate|appreciate how|i see why)/.test(t),
+      bcfModel: /(when we|when you|impact|consequence|result|i feel|i'm concerned|i am concerned|without blame|separate.*problem)/.test(t) && !/(your fault|you always|you never|stupid|incompetent)/.test(t),
+      coercive: /(your fault|you always|you never|because i said|stop arguing|just do it|order you|shut up|ridiculous|incompetent|write you up|fire you|blame you)/.test(t),
+      openQuestion: /\?/.test(t) && /(what|how|why|tell me|walk me|could you|ideas|options|perspective|thoughts)/.test(t),
+      participative: /(what do you think|your perspective|haven't heard|input|ideas|safe|no judgment|chime in|voice|devon)/.test(t),
+      supporting: /(respect your|trust your|expertise|you built|hard work|recognize|value your|what do you recommend|marcus)/.test(t),
+      transformational: /(mission|patients|community|shared goal|purpose|together|dignity|ethical|values|why we're here|residents)/.test(t),
+      authentic: /(honestly|transparent|candid|don't have all the answers|open with|admit|stepped in)/.test(t),
+      collaborating: /(phased|wave 1|wave 2|two-wave|both|win-win|core intake|feature flag|hybrid|meet both|without sacrificing|defer.*analytics|isolate)/.test(t),
+      actionPlanning: /(owner|timeline|day 6|day 7|day 10|steering committee|sign-off|risk|gate|checklist|plan|tomorrow|priya|milestone|metric)/.test(t)
+    };
+    var addressed = [];
+    DATA.personas.forEach(function (p) {
+      if (targetId === p.id || t.indexOf(p.id) !== -1 || t.indexOf("@" + p.id) !== -1) addressed.push(p.id);
+    });
+    var activeSignals = [];
+    if (s.activeListening) activeSignals.push({ key: "activeListening", label: "Active Listening / Paraphrasing (Lussier)", polar: "good" });
+    if (s.bcfModel) activeSignals.push({ key: "bcfModel", label: "BCF Non-Blaming Framing (Lussier)", polar: "good" });
+    if (s.coercive) activeSignals.push({ key: "coercive", label: "Coercive / Blaming Tone (High Risk)", polar: "bad" });
+    if (s.openQuestion) activeSignals.push({ key: "openQuestion", label: "Open-Ended Inquiry", polar: "good" });
+    if (s.participative) activeSignals.push({ key: "participative", label: "Participative Inclusion (Path-Goal / LMX)", polar: "good" });
+    if (s.supporting) activeSignals.push({ key: "supporting", label: "SLII Supporting / Expert Respect (Northouse)", polar: "good" });
+    if (s.transformational) activeSignals.push({ key: "transformational", label: "Transformational Shared Mission (4 I's)", polar: "good" });
+    if (s.authentic) activeSignals.push({ key: "authentic", label: "Authentic Transparency (Northouse)", polar: "good" });
+    if (s.collaborating) activeSignals.push({ key: "collaborating", label: "Collaborating / Integrative Win-Win (Lussier)", polar: "good" });
+    if (s.actionPlanning) activeSignals.push({ key: "actionPlanning", label: "Hill's External / Action Planning", polar: "good" });
+    if (!activeSignals.length) activeSignals.push({ key: "neutral", label: "General Check-In (Low Framework Specificity)", polar: "warn" });
+
+    var primaryStyle = s.coercive ? "Forcing / Coercive (S1)" :
+      s.collaborating ? "Collaborating (Win-Win)" :
+      s.participative ? "Path-Goal Participative / SLII S2" :
+      s.supporting ? "SLII Supporting (S3)" :
+      s.transformational ? "Transformational (4 I's)" :
+      s.actionPlanning ? "Hill's Task & External Action" : "Exploratory / Neutral";
+
+    return { flags: s, signals: activeSignals, addressed: addressed, primaryStyle: primaryStyle };
+  }
+
+  function pickLine(state, personaId, poolKey) {
+    var p = DATA.personas.find(function (x) { return x.id === personaId; });
+    var arr = (p.replies && p.replies[poolKey]) || p.replies.neutral;
+    var k = personaId + "_" + poolKey;
+    var idx = state.usedIdx[k] || 0;
+    state.usedIdx[k] = (idx + 1) % arr.length;
+    return arr[idx];
+  }
+
+  function refreshStages(ps) {
+    ps.lmx = ps.trust >= 70 ? "Mature Partnership" : ps.trust >= 50 ? "Acquaintance" : "Out-Group";
+    ps.identity = ps.def >= 82 ? "Rigidification" : ps.def >= 68 ? "Distortion" : ps.def >= 50 ? "Threat" : "Calm";
+  }
+
+  function processTurn(state, text, targetId) {
+    state.turn += 1;
+    var analysis = analyzeMessage(text, targetId);
+    var f = analysis.flags;
+    if (f.activeListening) state.styleCounts.listening++;
+    if (f.bcfModel) state.styleCounts.bcf++;
+    if (f.coercive) state.styleCounts.coercive++;
+    if (f.supporting) state.styleCounts.supporting++;
+    if (f.participative) state.styleCounts.participative++;
+    if (f.collaborating) state.styleCounts.collab++;
+    if (f.actionPlanning) state.styleCounts.planning++;
+    if (f.transformational) state.styleCounts.transformational++;
+
+    state.messages.push({
+      id: "s_" + state.turn,
+      sender: "student",
+      text: text,
+      turn: state.turn,
+      tag: targetId ? "To @" + targetId : "To Everyone"
+    });
+
+    var deltas = {};
+    DATA.personas.forEach(function (p) {
+      var ps = state.personas[p.id];
+      var dTrust = 0, dDef = 0, dClarity = 0, dBuy = 0;
+      var targeted = analysis.addressed.indexOf(p.id) !== -1;
+      var mult = targeted ? 1.3 : 1;
+
+      if (f.coercive) {
+        dTrust -= 16 * mult; dDef += 18 * mult; dBuy -= 14;
+      } else {
+        if (f.activeListening) { dTrust += 10 * mult; dDef -= 12 * mult; }
+        if (f.bcfModel) { dTrust += 9 * mult; dDef -= 11 * mult; dClarity += 6; }
+        if (f.openQuestion) { dTrust += 5; dClarity += 7; }
+        if (f.authentic) { dTrust += 7; dDef -= 6; }
+        if (p.id === "marcus" && f.supporting) { dTrust += 14 * mult; dDef -= 16 * mult; dBuy += 10; }
+        if (p.id === "elena" && f.transformational) { dTrust += 14 * mult; dDef -= 13 * mult; dBuy += 12; }
+        if (p.id === "devon" && (f.participative || targeted)) { dTrust += 14 * mult; dDef -= 14 * mult; dClarity += 10; }
+        if (f.collaborating) {
+          dBuy += 15; dClarity += 12; dDef -= 8; dTrust += 7;
+          if (p.id === "marcus" || p.id === "elena") { ps.conflict = "Collaborating"; dBuy += 8; }
+        }
+        if (p.id === "priya" && f.actionPlanning) { dClarity += 16 * mult; dBuy += 18 * mult; dTrust += 10; dDef -= 8; }
+        if (analysis.signals[0].key === "neutral") { dClarity += 2; }
+      }
+
+      var prev = Object.assign({}, ps);
+      ps.trust = clamp(ps.trust + dTrust);
+      ps.def = clamp(ps.def + dDef);
+      ps.clarity = clamp(ps.clarity + dClarity);
+      ps.buyIn = clamp(ps.buyIn + dBuy);
+      refreshStages(ps);
+
+      deltas[p.id] = {
+        trust: ps.trust - prev.trust,
+        def: ps.def - prev.def,
+        clarity: ps.clarity - prev.clarity,
+        buyIn: ps.buyIn - prev.buyIn
+      };
+    });
+
+    // Check Devon clue & milestones
+    var unlockedNow = [];
+    var devon = state.personas.devon;
+    var marcus = state.personas.marcus;
+    var elena = state.personas.elena;
+    var priya = state.personas.priya;
+
+    if (!state.milestones.m1_deescalate && marcus.def <= 58 && elena.def <= 52 && !f.coercive) {
+      state.milestones.m1_deescalate = true;
+      unlockedNow.push("Milestone 1 Unlocked: Marcus–Elena Conflict De-escalated!");
+    }
+    var devonTrigger = (!devon.clue && !f.coercive && (
+      (analysis.addressed.indexOf("devon") !== -1 && (f.participative || f.openQuestion || f.activeListening || f.supporting)) ||
+      (devon.trust >= 58 && devon.def <= 48)
+    ));
+    if (devonTrigger) {
+      devon.clue = true;
+      devon.conflict = "Collaborating";
+      state.milestones.m2_unlock_devon = true;
+      unlockedNow.push("Milestone 2 Unlocked: Devon Shared the Phased 2-Wave Launch Workaround!");
+    }
+    if (devon.clue && !state.milestones.m3_align_tradeoff && !f.coercive && (f.collaborating || (marcus.buyIn >= 55 && elena.buyIn >= 60))) {
+      marcus.clue = true; elena.clue = true;
+      marcus.buyIn = clamp(Math.max(marcus.buyIn, 72));
+      elena.buyIn = clamp(Math.max(elena.buyIn, 76));
+      state.milestones.m3_align_tradeoff = true;
+      unlockedNow.push("Milestone 3 Unlocked: Marcus & Elena Aligned on Wave-1 Core Intake + Wave-2 Analytics!");
+    }
+    if (state.milestones.m3_align_tradeoff && !state.milestones.m4_secure_priya && !f.coercive && (f.actionPlanning || priya.buyIn >= 70)) {
+      priya.clue = true;
+      priya.buyIn = clamp(Math.max(priya.buyIn, 88));
+      priya.trust = clamp(Math.max(priya.trust, 82));
+      state.milestones.m4_secure_priya = true;
+      unlockedNow.push("Milestone 4 Unlocked: Priya Approved the Steering Committee Plan — Crisis Resolved!");
+    }
+
+    // Choose 1-2 autonomous responders
+    var responders = [];
+    if (devonTrigger) responders.push("devon");
+    analysis.addressed.forEach(function (id) { if (responders.indexOf(id) === -1) responders.push(id); });
+    if (responders.length < 2) {
+      if (f.coercive) {
+        ["marcus", "elena"].forEach(function (id) { if (responders.indexOf(id) === -1 && responders.length < 2) responders.push(id); });
+      } else if (f.actionPlanning && state.milestones.m3_align_tradeoff) {
+        if (responders.indexOf("priya") === -1) responders.push("priya");
+      } else if (f.collaborating && devon.clue) {
+        ["marcus", "elena"].forEach(function (id) { if (responders.indexOf(id) === -1 && responders.length < 2) responders.push(id); });
+      } else if (f.transformational) {
+        if (responders.indexOf("elena") === -1) responders.push("elena");
+      } else {
+        ["marcus", "priya"].forEach(function (id) { if (responders.indexOf(id) === -1 && responders.length < 2) responders.push(id); });
+      }
+    }
+    responders = responders.slice(0, 2);
+
+    var reactions = [];
+    responders.forEach(function (id) {
+      var pool = "neutral";
+      var why = "";
+      if (id === "devon" && devonTrigger) {
+        pool = "clue";
+        why = "Psychological safety & Path-Goal Participative inclusion lowered Devon's Lussier Avoiding behavior, unlocking his hidden audit analysis.";
+      } else if (f.coercive) {
+        pool = "coercive";
+        why = "Coercive/blaming language triggered Northrup Identity Threat escalation and resistance to Position Power (Lussier).";
+      } else if (id === "priya" && state.milestones.m4_secure_priya && f.actionPlanning) {
+        pool = "plan";
+        why = "Clear owners, timeline, and risk mitigation satisfied Hill's External Environmental leadership requirements for the Steering Committee.";
+      } else if (id === "priya" && f.actionPlanning) {
+        pool = "needPlan";
+        why = "Priya appreciates task structure, but needs Marcus/Elena alignment on Devon's phased plan before taking it upstairs.";
+      } else if (f.collaborating && devon.clue) {
+        pool = "collab";
+        why = "Integrative Collaborating (Lussier) met both architectural integrity and ethical WCAG standards simultaneously.";
+      } else if (id === "marcus" && f.supporting) {
+        pool = "support";
+        why = "SLII Supporting (S3) and Expert Power respect moved Marcus from Out-Group defensiveness toward partnership.";
+      } else if (id === "elena" && f.transformational) {
+        pool = "transform";
+        why = "Transformational Inspirational Motivation reconnected Elena to shared community purpose.";
+      } else if (f.bcfModel && (id === "marcus" || id === "elena")) {
+        pool = "bcf";
+        why = "Lussier's BCF framing separated behavior/consequences from personal attack, reducing defensiveness.";
+      } else if (f.activeListening && (id === "marcus" || id === "elena")) {
+        pool = "listen";
+        why = "Active listening & paraphrasing validated feelings (Lussier Message-Receiving Process).";
+      } else if (id === "devon" && (f.participative || f.openQuestion)) {
+        pool = "safe";
+        why = "Supportive inquiry began moving Devon out of Out-Group avoidance.";
+      } else {
+        why = "Responded based on current Trust (" + state.personas[id].trust + ") and Defensiveness (" + state.personas[id].def + ").";
+      }
+
+      var line = pickLine(state, id, pool);
+      state.messages.push({ id: "r_" + state.turn + "_" + id, sender: id, text: line, turn: state.turn, tag: state.personas[id].conflict });
+      reactions.push({ id: id, why: why, delta: deltas[id] });
+    });
+
+    unlockedNow.forEach(function (u, idx) {
+      state.messages.push({ id: "sys_" + state.turn + "_" + idx, sender: "system", text: u, turn: state.turn, tag: "Milestone" });
+    });
+
+    state.history.push({ turn: state.turn, studentText: text, analysis: analysis, deltas: deltas, reactions: reactions, unlocked: unlockedNow });
+    return { analysis: analysis, unlockedNow: unlockedNow };
+  }
+
+  function triggerCrossTalk(state) {
+    var phase = state.milestones.m3_align_tradeoff ? 2 : (state.milestones.m1_deescalate ? 1 : 0);
+    var ev = DATA.crossTalk[phase] || DATA.crossTalk[state.crossTalkIdx % DATA.crossTalk.length];
+    state.crossTalkIdx++;
+    state.turn += 1;
+    if (phase === 0) {
+      state.personas.marcus.def = clamp(state.personas.marcus.def + 6);
+      state.personas.elena.def = clamp(state.personas.elena.def + 6);
+      refreshStages(state.personas.marcus); refreshStages(state.personas.elena);
+    }
+    ev.lines.forEach(function (l, i) {
+      state.messages.push({ id: "ct_" + state.turn + "_" + i, sender: l.sender, text: l.text, turn: state.turn, tag: "Autonomous Cross-Talk" });
+    });
+    state.messages.push({ id: "ct_sys_" + state.turn, sender: "system", text: "Cross-Talk Insight: " + ev.note, turn: state.turn, tag: "Observation" });
+    state.history.push({
+      turn: state.turn,
+      studentText: "(Observed Autonomous Team Cross-Talk)",
+      analysis: { signals: [{ label: phase === 0 ? "Laissez-Faire / Passive Observation" : "Autonomous Team Synergy", polar: phase === 0 ? "warn" : "good" }], primaryStyle: "Observation" },
+      deltas: {},
+      reactions: [{ id: ev.lines[0].sender, why: ev.note, delta: { trust: 0, def: phase === 0 ? 6 : 0, clarity: 0, buyIn: 0 } }],
+      unlocked: []
+    });
+  }
+
+  function getCoaching(state) {
+    var m = state.milestones;
+    var nextMs = DATA.milestones.find(function (x) { return !m[x.id]; });
+    var moves = [];
+    var diag = "";
+    if (!m.m1_deescalate) {
+      diag = "Room defensiveness is high (Marcus " + state.personas.marcus.def + "%, Elena " + state.personas.elena.def + "%). De-escalate identity threat before pushing solutions.";
+      moves = [
+        { title: "Use Lussier Active Listening + BCF Framing", tag: "Lussier BCF", why: "Separates timeline consequences from personal blame, immediately dropping defensiveness.", hint: "Reflect both Marcus's pride in the architecture and Elena's patient-safety goal without saying 'you always'.", draft: "Marcus and Elena, I hear how hard engineering worked on this architecture and how vital patient accessibility is. When we debate blame with 10 days left, trust drops and we stay stuck—can we focus on the specific audit scope together?" },
+        { title: "Apply SLII Supporting (S3) to @Marcus", tag: "Northouse SLII S3 / LMX", why: "Marcus is D3 (high skill, sidelined). Respecting his Expert Power moves him out of Forcing.", hint: "Acknowledge his architectural ownership and ask for his technical recommendation.", draft: "@Marcus, I deeply respect the architecture you built over the last 14 months. Rather than a full rewrite, what modular options do you recommend for isolating the audit fixes?" },
+        { title: "Re-center Shared Mission for @Elena", tag: "Northouse Transformational", why: "Inspirational Motivation energizes burned-out advocates toward collaborative trade-offs.", hint: "Affirm ethical care for community residents as non-negotiable.", draft: "@Elena, serving our community patients safely is our core mission and I won't compromise on informed consent or accessibility. Help us define the exact non-negotiable launch bar." }
+      ];
+    } else if (!m.m2_unlock_devon) {
+      diag = "Tensions are cooling, but @Devon (Avoiding / Out-Group) hasn't shared his audit breakdown yet. Create psychological safety to invite his voice.";
+      moves = [
+        { title: "Invite @Devon with Path-Goal Participative Safety", tag: "Northouse Path-Goal / LMX", why: "Devon holds the technical breakthrough but fears interrupting senior leads.", hint: "Explicitly name @Devon, state there is no judgment, and ask an open question about the audit tickets.", draft: "@Devon, we haven't heard your perspective yet and this is a safe room—no judgment. You've been closest to the audit tickets; what patterns or options are you seeing?" },
+        { title: "Coach @Devon Structurally (SLII S2)", tag: "Northouse SLII S2", why: "High support + gentle structure gives a D2 junior analyst confidence to present findings.", hint: "Ask Devon to walk the room through which screens hold the critical blockers.", draft: "@Devon, your QA analysis is critical to solving this—could you walk us through which specific screens have the privacy and WCAG issues?" },
+        { title: "Signal Psychological Safety to the Whole Room", tag: "Lussier Active Listening", why: "Explicitly welcoming junior perspectives shifts team norms away from status hierarchy.", hint: "Remind the team that good ideas can come from any role.", draft: "Before we lock in a decision, I want every perspective on the table—@Devon, what did you notice in the audit spreadsheet last night?" }
+      ];
+    } else if (!m.m3_align_tradeoff) {
+      diag = "Devon unlocked the 2-wave phased launch! Now facilitate Lussier Collaborating so Marcus and Elena both commit to Wave 1 (core intake) + Wave 2 (analytics).";
+      moves = [
+        { title: "Propose Integrative Win-Win Phased Launch", tag: "Lussier Collaborating", why: "Meets Marcus's architecture stability AND Elena's WCAG/privacy ethics simultaneously.", hint: "Combine Devon's 4-screen Wave-1 fix (6 days) with deferring analytics to Wave 2.", draft: "Devon's two-wave phased launch can give us both: Wave 1 fixes all 4 core intake WCAG & privacy screens in 6 days without touching Marcus's core database, and Wave 2 ships analytics 14 days later. @Marcus and @Elena, can we align on that?" },
+        { title: "Validate Ethical Guardrails with @Elena", tag: "Northouse Ethical / Transformational", why: "Secures Elena's buy-in by guaranteeing screen-reader verification before launch.", hint: "Offer real screen-reader testing on core intake before Wave-1 sign-off.", draft: "@Elena, if Wave 1 guarantees 100% WCAG AA and consent compliance verified by screen-reader testers before launch, are you comfortable deferring secondary analytics to Wave 2?" },
+        { title: "Confirm API Boundary with @Marcus", tag: "Northouse SLII S3", why: "Lets Marcus own the technical boundary for the feature flag.", hint: "Ask Marcus to confirm the 6-day isolation plan.", draft: "@Marcus, using Devon's phased split, can your team keep the core backend intact and feature-flag analytics for Wave 2 so we hit Day 6 testing?" }
+      ];
+    } else if (!m.m4_secure_priya) {
+      diag = "Internal team alignment achieved! Now execute Northouse Hill's External Environmental action by giving @Priya an executive-ready Steering Committee plan.";
+      moves = [
+        { title: "Deliver Concrete Action Plan & Owners to @Priya", tag: "Hill's Team Model / Lussier", why: "Sponsors need clear accountability, dates, and risk mitigation—not just goodwill.", hint: "Name Marcus, Elena, and Devon's specific Wave-1 deliverables and the Day-6 QA gate.", draft: "@Priya, here is our Steering Committee plan for tomorrow: Marcus owns Wave-1 intake isolation, Elena owns WCAG/consent sign-off, and Devon runs our Day-6 QA gate—keeping the Day-10 grant launch intact while shipping Wave-2 analytics on Day +14." },
+        { title: "Clarify Risk Mitigation for Sponsors", tag: "Lussier Negotiating", why: "Addresses Priya's grant-loss and legal-exposure concerns proactively.", hint: "Highlight zero legal/privacy risk plus preserved grant deadline.", draft: "@Priya, this phased plan protects our city grant timeline AND eliminates legal privacy exposure before tomorrow's review. What else do you need from us to endorse it?" },
+        { title: "Lock Daily Check-Ins Across the Team", tag: "Hill's Internal Task", why: "Demonstrates execution rigor across all four leads.", hint: "Propose a daily 15-minute standup through Day 6.", draft: "Team, let's lock in a daily 15-minute checkpoint through Day 6 so @Priya has live readiness metrics for the Steering Committee." }
+      ];
+    } else {
+      diag = "All 4 milestones achieved! Project Harborlight has a unified, ethical, sponsor-approved recovery plan. Try Concepts Check or export your reflection report in Debug.";
+      moves = [
+        { title: "Run an After-Action Reflection", tag: "Northouse Authentic Leadership", why: "Reinforces psychological safety and LMX Mature Partnerships.", hint: "Thank each team member by name for their contribution.", draft: "Thank you all—Marcus, Elena, Devon, and Priya. Together we moved from deadlock to an ethical, realistic launch plan. What should we keep doing as a team in Wave 2?" },
+        { title: "Take the Concepts Check Quiz", tag: "Self-Assessment", why: "Verifies mastery of Lussier, Northouse, and Northrup concepts.", hint: "Switch to the Concepts Check tab in this Control Panel.", draft: "Before we wrap, does anyone spot any remaining risks we should note for the Steering Committee?" },
+        { title: "Experiment with Debug Presets", tag: "Debug Lab", why: "Compare how coercive vs. supportive moves shift identity threat.", hint: "Open the Debug tab to inspect telemetry or export your Markdown report.", draft: "Let's confirm our first standup tomorrow right after Priya's Steering Committee update." }
+      ];
+    }
+    var sc = state.styleCounts;
+    var relScore = sc.listening + sc.bcf + sc.supporting + sc.participative + sc.transformational;
+    var taskScore = sc.planning + sc.collab + sc.coercive;
+    return { diag: diag, nextMs: nextMs, moves: moves, relScore: relScore, taskScore: taskScore };
+  }
+
+  function buildMarkdownReport(state) {
+    var doneMs = DATA.milestones.filter(function (m) { return state.milestones[m.id]; }).length;
+    var quizRight = DATA.quiz.filter(function (q) { return state.quiz.answers[q.id] === q.ans; }).length;
+    var lines = [
+      "# Project Harborlight — Student Session Report",
+      "- **Turns Completed:** " + state.turn,
+      "- **Milestones Achieved:** " + doneMs + " / " + DATA.milestones.length,
+      "- **Concepts Check Score:** " + quizRight + " / " + DATA.quiz.length,
+      "",
+      "## Final Persona Telemetry",
+      "| Persona | Trust | Defensiveness | Clarity | Buy-In | LMX Stage | Northrup Stage |",
+      "|---|---:|---:|---:|---:|---|---|"
+    ];
+    DATA.personas.forEach(function (p) {
+      var s = state.personas[p.id];
+      lines.push("| " + p.name + " | " + s.trust + " | " + s.def + " | " + s.clarity + " | " + s.buyIn + " | " + s.lmx + " | " + s.identity + " |");
+    });
+    lines.push("", "## Annotated Transcript");
+    state.messages.forEach(function (m) {
+      var who = m.sender === "student" ? "Student (Lead)" : m.sender === "system" ? "SYSTEM" : DATA.personas.find(function (x) { return x.id === m.sender; }).name;
+      lines.push("- **[" + who + "]** " + m.text);
+    });
+    return lines.join("\n");
+  }
+
+  /* ==================== 3. UI CONTROLLER ==================== */
+  var state = createSession();
+  var ui = { tab: "coaching", panelOpen: true, targetId: "", startersOpen: false, theoryFilter: "All", theoryQuery: "", quizFilter: "All", revealedHints: {} };
+
+  function renderAll() {
+    renderHeader();
+    renderRail();
+    renderFeed();
+    renderTargetChips();
+    renderPanel();
+  }
+
+  function renderHeader() {
+    var dots = document.getElementById("milestoneDots");
+    var doneCount = 0;
+    var html = "";
+    DATA.milestones.forEach(function (m) {
+      var done = !!state.milestones[m.id];
+      if (done) doneCount++;
+      html += '<span class="dot' + (done ? " done" : "") + '" title="' + esc(m.title) + '"></span>';
+    });
+    html += '<span style="margin-left:4px;font-weight:700;">' + doneCount + '/4</span>';
+    dots.innerHTML = html;
+
+    ["debug", "coaching", "explanation", "quiz"].forEach(function (t) {
+      var btn = document.querySelector('.top-actions [data-tab="' + t + '"]');
+      if (btn) btn.classList.toggle("active-tab", ui.panelOpen && ui.tab === t);
+    });
+  }
+
+  function renderRail() {
+    var msEl = document.getElementById("milestoneList");
+    msEl.innerHTML = DATA.milestones.map(function (m) {
+      var d = state.milestones[m.id];
+      return '<div class="ms-item' + (d ? " done" : "") + '"><span>' + (d ? "&#10003;" : "&#9675;") + '</span><span>' + esc(m.short) + '</span></div>';
+    }).join("");
+
+    var roster = document.getElementById("personaRoster");
+    roster.innerHTML = DATA.personas.map(function (p) {
+      var s = state.personas[p.id];
+      var targeted = ui.targetId === p.id;
+      return '<div class="persona-card' + (targeted ? " targeted" : "") + '" data-target="' + p.id + '">' +
+        '<div class="p-head">' +
+          '<div class="avatar" style="background:' + p.color + ';">' + p.initials + '</div>' +
+          '<div style="min-width:0;flex:1;">' +
+            '<div class="p-name">' + esc(p.name) + '</div>' +
+            '<div class="p-role">' + esc(p.role) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:4px;">' +
+          '<span class="pill">' + esc(s.conflict) + '</span>' +
+          '<span class="pill ' + (s.identity === "Calm" ? "good" : s.identity === "Threat" ? "warn" : "bad") + '">' + esc(s.identity) + '</span>' +
+        '</div>' +
+        '<div class="mini-bars">' +
+          '<div class="bar-wrap">Trust ' + s.trust + '<div class="bar-track"><div class="bar-fill fill-trust" style="width:' + s.trust + '%;"></div></div></div>' +
+          '<div class="bar-wrap">Defense ' + s.def + '<div class="bar-track"><div class="bar-fill fill-def" style="width:' + s.def + '%;"></div></div></div>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+
+    roster.querySelectorAll(".persona-card").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var id = el.getAttribute("data-target");
+        ui.targetId = ui.targetId === id ? "" : id;
+        renderRail(); renderTargetChips();
+      });
+    });
+  }
+
+  function renderFeed() {
+    var feed = document.getElementById("chatFeed");
+    feed.innerHTML = state.messages.map(function (m) {
+      if (m.sender === "system") {
+        return '<div class="msg system"><div class="bubble"><strong>' + esc(m.tag || "Update") + ':</strong> ' + esc(m.text) + '</div></div>';
+      }
+      if (m.sender === "student") {
+        return '<div class="msg student"><div class="bubble"><div class="msg-meta"><span class="msg-sender">You (Interim Lead)</span><span class="msg-role">' + esc(m.tag) + '</span></div>' + esc(m.text) + '</div></div>';
+      }
+      var p = DATA.personas.find(function (x) { return x.id === m.sender; });
+      return '<div class="msg">' +
+        '<div class="avatar" style="background:' + p.color + ';">' + p.initials + '</div>' +
+        '<div class="bubble">' +
+          '<div class="msg-meta"><span class="msg-sender">' + esc(p.name) + '</span><span class="msg-role">' + esc(p.role) + '</span>' + (m.tag ? '<span class="pill">' + esc(m.tag) + '</span>' : '') + '</div>' +
+          '<div>' + esc(m.text) + '</div>' +
+        '</div>' +
+      '</div>';
+    }).join("");
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  function renderTargetChips() {
+    var chips = document.getElementById("targetChips");
+    var items = [{ id: "", label: "Everyone" }].concat(DATA.personas.map(function (p) { return { id: p.id, label: "@" + p.name.split(" ")[0] }; }));
+    chips.innerHTML = items.map(function (it) {
+      return '<button type="button" class="chip' + (ui.targetId === it.id ? " active" : "") + '" data-cid="' + it.id + '">' + esc(it.label) + '</button>';
+    }).join("");
+    chips.querySelectorAll(".chip").forEach(function (b) {
+      b.addEventListener("click", function () {
+        ui.targetId = b.getAttribute("data-cid");
+        renderRail(); renderTargetChips();
+      });
+    });
+
+    var sd = document.getElementById("startersDrawer");
+    sd.classList.toggle("open", ui.startersOpen);
+    sd.innerHTML = DATA.starters.map(function (st, idx) {
+      return '<button type="button" class="starter-btn" data-sidx="' + idx + '"><strong>' + esc(st.label) + '</strong><br><span style="color:var(--muted-foreground,#5A626D);">' + esc(st.text.slice(0, 78)) + '...</span></button>';
+    }).join("");
+    sd.querySelectorAll(".starter-btn").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var st = DATA.starters[Number(b.getAttribute("data-sidx"))];
+        document.getElementById("chatInput").value = st.text;
+        ui.startersOpen = false;
+        renderTargetChips();
+        document.getElementById("chatInput").focus();
+      });
+    });
+  }
+
+  function renderPanel() {
+    var panel = document.getElementById("controlPanel");
+    panel.classList.toggle("hidden", !ui.panelOpen);
+    panel.querySelectorAll(".ptab").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-tab") === ui.tab);
+    });
+    if (!ui.panelOpen) return;
+    var body = document.getElementById("panelBody");
+    if (ui.tab === "debug") renderDebugTab(body);
+    else if (ui.tab === "coaching") renderCoachingTab(body);
+    else if (ui.tab === "explanation") renderExplanationTab(body);
+    else renderQuizTab(body);
+  }
+
+  function renderDebugTab(body) {
+    var last = state.history[state.history.length - 1];
+    var html = '<div class="card"><h3>Last-Turn Signal Parser</h3>';
+    if (!last) {
+      html += '<p>Send your first message to inspect detected Lussier, Northouse &amp; Northrup signals and live state deltas.</p>';
+    } else {
+      html += '<p><strong>Detected Style:</strong> ' + esc(last.analysis.primaryStyle) + '</p><div class="signal-row">';
+      last.analysis.signals.forEach(function (sg) {
+        html += '<span class="pill ' + sg.polar + '">' + esc(sg.label) + '</span>';
+      });
+      html += '</div>';
+    }
+    html += '</div>';
+
+    html += '<div class="card"><h3>Live Persona State Telemetry</h3>';
+    DATA.personas.forEach(function (p) {
+      var s = state.personas[p.id];
+      html += '<div style="padding:8px 0;border-bottom:1px solid var(--border,#E2DDD3);">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><strong>' + esc(p.name) + '</strong><span class="pill">' + esc(s.lmx) + ' &bull; ' + esc(s.identity) + '</span></div>' +
+        '<div class="grid-2">' +
+          '<div class="bar-wrap">Trust: ' + s.trust + '<div class="bar-track"><div class="bar-fill fill-trust" style="width:' + s.trust + '%;"></div></div></div>' +
+          '<div class="bar-wrap">Defense: ' + s.def + '<div class="bar-track"><div class="bar-fill fill-def" style="width:' + s.def + '%;"></div></div></div>' +
+          '<div class="bar-wrap">Clarity: ' + s.clarity + '<div class="bar-track"><div class="bar-fill fill-clarity" style="width:' + s.clarity + '%;"></div></div></div>' +
+          '<div class="bar-wrap">Buy-In: ' + s.buyIn + '<div class="bar-track"><div class="bar-fill fill-buyin" style="width:' + s.buyIn + '%;"></div></div></div>' +
+        '</div>' +
+        '<div style="font-size:11.5px;margin-top:4px;color:var(--muted-foreground,#5A626D);">Hidden Clue: <strong>' + (s.clue ? "Unlocked" : "Locked") + '</strong></div>' +
+      '</div>';
+    });
+    html += '</div>';
+
+    html += '<div class="card"><h3>Debug Presets &amp; LMS Report</h3>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;">' +
+        '<button class="btn small" data-preset="conflict" type="button">High Conflict</button>' +
+        '<button class="btn small" data-preset="devon" type="button">Unlock Devon Clue</button>' +
+        '<button class="btn small" data-preset="near" type="button">Near Resolution</button>' +
+      '</div>' +
+      '<button class="btn primary small" id="btnCopyReport" type="button">Copy Markdown Session Report (LMS)</button>' +
+      '<div id="reportStatus" style="font-size:12px;color:var(--success,#2B6E4F);margin-top:6px;"></div>' +
+    '</div>';
+    body.innerHTML = html;
+
+    body.querySelectorAll("[data-preset]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var pr = b.getAttribute("data-preset");
+        if (pr === "conflict") {
+          state.personas.marcus.def = 92; state.personas.marcus.trust = 18; refreshStages(state.personas.marcus);
+          state.personas.elena.def = 85; state.personas.elena.trust = 24; refreshStages(state.personas.elena);
+        } else if (pr === "devon") {
+          state.personas.devon.clue = true; state.personas.devon.trust = 72; state.personas.devon.def = 30; refreshStages(state.personas.devon);
+          state.milestones.m1_deescalate = true; state.milestones.m2_unlock_devon = true;
+          state.messages.push({ id: "pr_" + Date.now(), sender: "system", text: "[Debug Preset] Devon's 2-wave phased-launch workaround is now unlocked.", turn: state.turn, tag: "Debug" });
+        } else if (pr === "near") {
+          state.milestones.m1_deescalate = true; state.milestones.m2_unlock_devon = true; state.milestones.m3_align_tradeoff = true;
+          ["marcus", "elena", "devon"].forEach(function (id) { state.personas[id].clue = true; state.personas[id].trust = 76; state.personas[id].def = 26; state.personas[id].buyIn = 78; refreshStages(state.personas[id]); });
+          state.messages.push({ id: "pr_" + Date.now(), sender: "system", text: "[Debug Preset] Team aligned! Send @Priya a concrete action plan with owners to finish Milestone 4.", turn: state.turn, tag: "Debug" });
+        }
+        renderAll();
+      });
+    });
+
+    var repBtn = document.getElementById("btnCopyReport");
+    if (repBtn) {
+      repBtn.addEventListener("click", function () {
+        var md = buildMarkdownReport(state);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(md).then(function () {
+            document.getElementById("reportStatus").textContent = "Markdown report copied to clipboard!";
+          }).catch(function () {
+            document.getElementById("reportStatus").textContent = "Report ready (" + md.length + " chars).";
+          });
+        }
+      });
+    }
+  }
+
+  function renderCoachingTab(body) {
+    var c = getCoaching(state);
+    var total = Math.max(1, c.relScore + c.taskScore);
+    var relPct = Math.round((c.relScore / total) * 100);
+    var html = '<div class="card"><h3>Live Situation Diagnosis</h3><p>' + esc(c.diag) + '</p>' +
+      (c.nextMs ? '<p><strong>Next Milestone:</strong> ' + esc(c.nextMs.title) + ' <span class="pill">' + esc(c.nextMs.theory) + '</span></p>' : '') +
+    '</div>';
+
+    html += '<div class="card"><h3>Your Leadership Style Fingerprint</h3>' +
+      '<div class="grid-2">' +
+        '<div class="bar-wrap">Relationship Behaviors (' + c.relScore + ')<div class="bar-track"><div class="bar-fill fill-trust" style="width:' + relPct + '%;"></div></div></div>' +
+        '<div class="bar-wrap">Task &amp; Action Moves (' + c.taskScore + ')<div class="bar-track"><div class="bar-fill fill-clarity" style="width:' + (100 - relPct) + '%;"></div></div></div>' +
+      '</div>' +
+    '</div>';
+
+    c.moves.forEach(function (mv, i) {
+      var shown = !!ui.revealedHints[i];
+      html += '<div class="card">' +
+        '<div style="display:flex;justify-content:space-between;gap:6px;align-items:flex-start;"><h3>' + esc(mv.title) + '</h3><span class="pill">' + esc(mv.tag) + '</span></div>' +
+        '<p>' + esc(mv.why) + '</p>' +
+        (shown ? '<div class="hint-box"><strong>Hint:</strong> ' + esc(mv.hint) + '</div>' : '') +
+        '<div style="display:flex;gap:6px;margin-top:8px;">' +
+          '<button class="btn small" data-hint="' + i + '" type="button">' + (shown ? "Hide Hint" : "Show Hint") + '</button>' +
+          '<button class="btn primary small" data-draft="' + i + '" type="button">Insert Draft</button>' +
+        '</div>' +
+      '</div>';
+    });
+    body.innerHTML = html;
+
+    body.querySelectorAll("[data-hint]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var i = b.getAttribute("data-hint");
+        ui.revealedHints[i] = !ui.revealedHints[i];
+        renderPanel();
+      });
+    });
+    body.querySelectorAll("[data-draft]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var mv = c.moves[Number(b.getAttribute("data-draft"))];
+        document.getElementById("chatInput").value = mv.draft;
+        document.getElementById("chatInput").focus();
+      });
+    });
+  }
+
+  function renderExplanationTab(body) {
+    var last = state.history[state.history.length - 1];
+    var html = '<div class="card"><h3>Why Did They React That Way?</h3>';
+    if (!last) {
+      html += '<p>At Turn 0, Marcus and Elena are in <strong>Northrup Identity Threat</strong>, Devon is in <strong>Lussier Avoiding</strong> (Out-Group), and Priya is focused on <strong>Hill\'s External Stakeholder</strong> pressure. Send a message to see live theoretical decoding!</p>';
+    } else {
+      html += '<p><strong>Turn ' + last.turn + ' Move:</strong> ' + esc(last.analysis.primaryStyle) + '</p>';
+      last.reactions.forEach(function (r) {
+        var p = DATA.personas.find(function (x) { return x.id === r.id; });
+        html += '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border,#E2DDD3);">' +
+          '<strong>' + esc(p.name) + ':</strong> <span style="font-size:12.5px;color:var(--muted-foreground,#4D5560);">' + esc(r.why) + '</span>' +
+        '</div>';
+      });
+    }
+    html += '</div>';
+
+    html += '<div class="card"><h3>Lussier, Northouse &amp; Northrup Library</h3>' +
+      '<div style="display:flex;gap:6px;margin-bottom:8px;">' +
+        '<input class="search-input" id="theorySearch" placeholder="Search BCF, SLII, LMX, Northrup..." value="' + esc(ui.theoryQuery) + '" />' +
+        '<select class="select-input" id="theoryAuthor" style="width:120px;">' +
+          ['All', 'Lussier', 'Northouse', 'Northrup'].map(function (a) { return '<option' + (ui.theoryFilter === a ? ' selected' : '') + '>' + a + '</option>'; }).join('') +
+        '</select>' +
+      '</div>';
+
+    var q = ui.theoryQuery.toLowerCase();
+    var filtered = DATA.theoryLibrary.filter(function (item) {
+      var okAuthor = ui.theoryFilter === "All" || item.author === ui.theoryFilter;
+      var okQ = !q || (item.title + " " + item.summary + " " + item.inSim).toLowerCase().indexOf(q) !== -1;
+      return okAuthor && okQ;
+    });
+    filtered.forEach(function (item) {
+      html += '<div style="padding:9px 0;border-top:1px solid var(--border,#E2DDD3);">' +
+        '<div style="display:flex;justify-content:space-between;gap:6px;"><strong>' + esc(item.title) + '</strong><span class="pill">' + esc(item.author) + '</span></div>' +
+        '<p style="margin-top:4px;">' + esc(item.summary) + '</p>' +
+        '<p><strong>In Harborlight:</strong> ' + esc(item.inSim) + '</p>' +
+        '<p class="mono" style="font-size:11.5px;">"' + esc(item.example) + '"</p>' +
+      '</div>';
+    });
+    html += '</div>';
+    body.innerHTML = html;
+
+    document.getElementById("theorySearch").addEventListener("input", function (e) {
+      ui.theoryQuery = e.target.value;
+      renderExplanationTab(body);
+      var inp = document.getElementById("theorySearch");
+      inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length);
+    });
+    document.getElementById("theoryAuthor").addEventListener("change", function (e) {
+      ui.theoryFilter = e.target.value;
+      renderExplanationTab(body);
+    });
+  }
+
+  function renderQuizTab(body) {
+    var list = DATA.quiz.filter(function (q) { return ui.quizFilter === "All" || q.author === ui.quizFilter; });
+    var answered = 0, correct = 0;
+    DATA.quiz.forEach(function (q) {
+      if (state.quiz.answers[q.id] !== undefined) {
+        answered++;
+        if (state.quiz.answers[q.id] === q.ans) correct++;
+      }
+    });
+    var pct = Math.round((correct / DATA.quiz.length) * 100);
+    var html = '<div class="card">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;"><h3>Concepts Check Mastery</h3><strong>' + correct + ' / ' + DATA.quiz.length + ' (' + pct + '%)</strong></div>' +
+      '<div class="bar-track" style="height:7px;margin:6px 0 8px;"><div class="bar-fill fill-trust" style="width:' + pct + '%;"></div></div>' +
+      '<div style="display:flex;justify-content:space-between;gap:6px;align-items:center;">' +
+        '<div class="chips">' + ['All', 'Lussier', 'Northouse', 'Northrup'].map(function (a) {
+          return '<button type="button" class="chip' + (ui.quizFilter === a ? ' active' : '') + '" data-qf="' + a + '">' + a + '</button>';
+        }).join('') + '</div>' +
+        '<button type="button" class="btn small" id="btnResetQuiz">Reset Quiz</button>' +
+      '</div>' +
+    '</div>';
+
+    list.forEach(function (item, idx) {
+      var chosen = state.quiz.answers[item.id];
+      html += '<div class="card">' +
+        '<div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:4px;"><strong>Q' + (idx + 1) + '. ' + esc(item.q) + '</strong><span class="pill">' + esc(item.author) + '</span></div>';
+      item.opts.forEach(function (opt, oi) {
+        var cls = "quiz-opt";
+        if (chosen !== undefined) {
+          if (oi === item.ans) cls += " correct";
+          else if (oi === chosen) cls += " wrong";
+        }
+        html += '<button type="button" class="' + cls + '" data-qid="' + item.id + '" data-oi="' + oi + '">' + esc(opt) + '</button>';
+      });
+      if (chosen !== undefined) {
+        html += '<div class="hint-box" style="border-left-color:' + (chosen === item.ans ? 'var(--success,#2B6E4F)' : 'var(--error,#B84A32)') + ';">' +
+          '<strong>' + (chosen === item.ans ? "Correct!" : "Review:") + '</strong> ' + esc(item.exp) +
+          '<div style="margin-top:4px;font-size:11px;color:var(--muted-foreground,#5A626D);">Source: ' + esc(item.cite) + '</div>' +
+        '</div>';
+      }
+      html += '</div>';
+    });
+    body.innerHTML = html;
+
+    body.querySelectorAll("[data-qf]").forEach(function (b) {
+      b.addEventListener("click", function () { ui.quizFilter = b.getAttribute("data-qf"); renderQuizTab(body); });
+    });
+    body.querySelectorAll(".quiz-opt").forEach(function (b) {
+      b.addEventListener("click", function () {
+        state.quiz.answers[b.getAttribute("data-qid")] = Number(b.getAttribute("data-oi"));
+        renderQuizTab(body);
+      });
+    });
+    var rq = document.getElementById("btnResetQuiz");
+    if (rq) rq.addEventListener("click", function () { state.quiz.answers = {}; renderQuizTab(body); });
+  }
+
+  /* ==================== 4. EXPORT STANDALONE HTML ==================== */
+  function getCleanStandaloneHtml() {
+    var clone = document.documentElement.cloneNode(true);
+    var feed = clone.querySelector("#chatFeed"); if (feed) feed.innerHTML = "";
+    var roster = clone.querySelector("#personaRoster"); if (roster) roster.innerHTML = "";
+    var panelBody = clone.querySelector("#panelBody"); if (panelBody) panelBody.innerHTML = "";
+    var expBox = clone.querySelector("#exportSourceBox"); if (expBox) expBox.value = "";
+    var expMod = clone.querySelector("#exportModal"); if (expMod) expMod.classList.remove("open");
+    var brMod = clone.querySelector("#briefModal"); if (brMod) brMod.classList.remove("open");
+    return "<!DOCTYPE html>\n" + clone.outerHTML;
+  }
+
+  function openExportModal() {
+    var modal = document.getElementById("exportModal");
+    var box = document.getElementById("exportSourceBox");
+    var status = document.getElementById("exportStatus");
+    box.value = getCleanStandaloneHtml();
+    status.textContent = "Ready (" + box.value.length.toLocaleString() + " characters, 100% standalone).";
+    modal.classList.add("open");
+  }
+
+  /* ==================== 5. EVENTS ==================== */
+  function sendCurrentMessage() {
+    var inp = document.getElementById("chatInput");
+    var val = inp.value.trim();
+    if (!val) return;
+    inp.value = "";
+    ui.revealedHints = {};
+    processTurn(state, val, ui.targetId);
+    renderAll();
+  }
+
+  document.getElementById("btnSend").addEventListener("click", sendCurrentMessage);
+  document.getElementById("chatInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendCurrentMessage(); }
+  });
+  document.getElementById("btnStarters").addEventListener("click", function () {
+    ui.startersOpen = !ui.startersOpen; renderTargetChips();
+  });
+  document.getElementById("btnCrossTalk").addEventListener("click", function () {
+    triggerCrossTalk(state); renderAll();
+  });
+  document.getElementById("btnReset").addEventListener("click", function () {
+    state = createSession(); ui.targetId = ""; ui.revealedHints = {}; renderAll();
+  });
+  document.getElementById("btnToggleRail").addEventListener("click", function () {
+    document.getElementById("leftRail").classList.toggle("mobile-open");
+  });
+  document.getElementById("btnBrief").addEventListener("click", function () {
+    document.getElementById("briefModal").classList.add("open");
+  });
+  document.getElementById("btnExportHtml").addEventListener("click", openExportModal);
+
+  document.querySelectorAll("[data-tab]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var t = b.getAttribute("data-tab");
+      if (b.closest(".top-actions") && ui.panelOpen && ui.tab === t) {
+        ui.panelOpen = false;
+      } else {
+        ui.panelOpen = true;
+        ui.tab = t;
+      }
+      renderHeader(); renderPanel();
+    });
+  });
+
+  document.querySelectorAll("[data-close]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.getElementById(b.getAttribute("data-close")).classList.remove("open");
+    });
+  });
+
+  document.getElementById("btnBlobDownload").addEventListener("click", function () {
+    var html = document.getElementById("exportSourceBox").value;
+    var status = document.getElementById("exportStatus");
+    try {
+      var blob = new Blob([html], { type: "text/html;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = "index.html";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      status.textContent = "Download triggered! If your viewer blocks downloads, click 'Select All & Copy HTML' right next to it.";
+    } catch (e) {
+      status.textContent = "Direct download blocked here—click 'Select All & Copy HTML' instead.";
+    }
+  });
+
+  document.getElementById("btnCopySource").addEventListener("click", function () {
+    var box = document.getElementById("exportSourceBox");
+    var status = document.getElementById("exportStatus");
+    box.focus(); box.select(); box.setSelectionRange(0, box.value.length);
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    if (ok) {
+      status.textContent = "Copied all " + box.value.length.toLocaleString() + " characters! Paste straight into GitHub (index.html) or a text editor.";
+    } else if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(box.value).then(function () {
+        status.textContent = "Copied all " + box.value.length.toLocaleString() + " characters to clipboard!";
+      }).catch(function () {
+        status.textContent = "All text is selected below — press Ctrl+C (Windows) or Cmd+C (Mac) now!";
+      });
+    } else {
+      status.textContent = "All text is selected below — press Ctrl+C (Windows) or Cmd+C (Mac) now!";
+    }
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
